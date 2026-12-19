@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: ticketing
+
+  profiles:
+    active: local   # 기본은 local 프로필 (운영에서는 SPRING_PROFILES_ACTIVE 환경 변수로 덮어씀)
+
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true

@@ -1,0 +1,12 @@
+### macOS ###
+.DS_Store
+
+### IDE ###
+.idea/
+*.iml
+.vscode/
+
+### 로컬 비밀 설정 (DB 비밀번호, JWT 키) ###
+application-local.yml
+.env
+.env.local

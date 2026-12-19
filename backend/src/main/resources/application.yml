@@ -10,3 +10,8 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+app:
+  cors:
+    allowed-origins:
+      - http://localhost:5173   # React 개발 서버 (Vite)

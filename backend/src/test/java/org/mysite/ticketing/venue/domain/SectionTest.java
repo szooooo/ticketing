@@ -22,7 +22,7 @@ class SectionTest {
     }
 
     @Test
-    void 지정석_구역을_만들면_타입은_STANDING이고_수용인원과_등급이_저장된다() {
+    void 스탠딩_구역을_만들면_타입은_STANDING이고_수용인원과_등급이_저장된다() {
         //given
         Venue venue = Venue.create("올림픽홀", "서울 송파구");
 

@@ -7,8 +7,8 @@ import lombok.NoArgsConstructor;
 
 
 /**
- * 공연장 (docs/03_ERD.md - venue)
- * 구역(Section)이 이 공연장을 참조한다. 공연장 쪽에서는 구역 목록을 들고 있지 않는다 (단방향 연관관계).
+ * 구역 (docs/03_ERD.md - section)
+ * 지정석(SEATED)은 좌석(Seat)을 가지고, 스탠딩(STANDING)은 등급과 수용인원만 가진다.
  */
 @Entity
 @Table(name = "section", uniqueConstraints = @UniqueConstraint(columnNames = {"venue_id", "floor", "name"}))

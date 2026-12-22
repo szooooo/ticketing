@@ -21,13 +21,14 @@
 ## 실행 방법
 1. MySQL에 `ticketing` 데이터베이스 생성
 2. `backend/src/main/resources/application-local.yml.example`을 복사해 `application-local.yml`을 만들고 DB 정보 입력
-3. `cd backend && ./gradlew bootRun`
+3. `cd backend && ./gradlew bootRun` (처음 실행할 때 테이블이 자동으로 만들어진다)
+4. 샘플 데이터 넣기 (가상 콘서트 3개, 좌석 1,000석): `cd backend && mysql -u root -p --default-character-set=utf8mb4 ticketing < db/sample-data.sql`
 
 ## 진행 상황
 - [x] 설계
 - [x] 0단계: 환경 구성
 - [x] 1단계: 공통 (에러 처리, Swagger, CORS)
-- [ ] 2단계: 엔티티 + 샘플 데이터
+- [x] 2단계: 엔티티 + 샘플 데이터
 - [ ] 3단계: 회원가입·로그인 (JWT)
 - [ ] 4단계: 공연 조회
 - [ ] 5단계: 예매 (동시성)

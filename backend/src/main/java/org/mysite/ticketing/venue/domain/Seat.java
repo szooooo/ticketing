@@ -32,10 +32,10 @@ public class Seat {
     @Column(nullable = false, length = 5)
     private Grade grade;
 
-    @Column(nullable = false)
+    @Column(name = "pos_x", nullable = false)   // 이름을 안 정하면 posx가 된다 (끝 글자 대문자는 _로 안 바뀜)
     private int posX;
 
-    @Column(nullable = false)
+    @Column(name = "pos_y", nullable = false)
     private int posY;
 
     public static Seat create(Section section, int rowNo, int seatNo, Grade grade, int posX, int posY) {

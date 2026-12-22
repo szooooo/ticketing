@@ -1,5 +1,7 @@
 package org.mysite.ticketing.venue.domain;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -31,6 +33,7 @@ public class Section {   // 생성·수정 시각이 필요 없는 기준 데이
     private String name;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 10)
     private SectionType type;
 
@@ -38,6 +41,7 @@ public class Section {   // 생성·수정 시각이 필요 없는 기준 데이
     private Integer capacity;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(length = 5)
     private Grade grade;
 

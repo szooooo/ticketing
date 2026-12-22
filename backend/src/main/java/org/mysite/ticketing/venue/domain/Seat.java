@@ -1,5 +1,7 @@
 package org.mysite.ticketing.venue.domain;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -26,7 +28,8 @@ public class Seat {
     private int seatNo;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 5)
     private Grade grade;
 
     @Column(nullable = false)

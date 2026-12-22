@@ -1,5 +1,7 @@
 package org.mysite.ticketing.member.domain;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -40,6 +42,7 @@ public class Member extends BaseTimeEntity {        // ⑤ created_at, updated_a
     private String phone;
 
     @Enumerated(EnumType.STRING)  // ⑨ enum을 "USER" 같은 문자열로 저장 (기본값은 숫자 0, 1)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 10)
     private Role role;
 

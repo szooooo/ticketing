@@ -2,7 +2,12 @@
 
 > 기준: 데이터베이스 기말과제의 테이블 11개 → 콘서트·로그인·좌석 위치·5분 선점·스탠딩을 반영해 수정
 > DB: MySQL / ORM: JPA
-> 최종 수정: 2026-12-19
+> 최종 수정: 2026-12-22
+>
+> **구현 메모 (2단계)**
+> - enum 컬럼은 `@Enumerated(STRING)` + `@JdbcTypeCode(SqlTypes.VARCHAR)`로 VARCHAR에 저장한다. Hibernate 7은 MySQL에서 기본으로 `ENUM` 타입을 만드는데, 값이 늘 때마다 ALTER TABLE이 필요해서 쓰지 않는다.
+> - `seat.pos_x`, `pos_y`는 `@Column(name = ...)`으로 이름을 직접 정했다. 끝 글자가 대문자인 필드(`posX`)는 자동 변환하면 `posx`가 된다.
+> - 샘플 데이터: `backend/db/sample-data.sql` (공연장 1, 좌석 1,000, 공연 3, 회차 5, 회차별 좌석 5,000)
 
 ## 1. 과제 대비 바뀌는 점 요약
 | 과제 | 이번 프로젝트 | 이유 |
@@ -63,6 +68,7 @@ showtime_seat (id, showtime_id, seat_id, status, booking_id, held_until, version
 | phone | VARCHAR(20) | | |
 | role | VARCHAR(10) | NOT NULL | USER / ADMIN |
 | created_at | DATETIME | NOT NULL | |
+| updated_at | DATETIME | | BaseTimeEntity가 자동 기록 |
 | deleted_at | DATETIME | | 탈퇴 시각 (소프트 삭제, NULL이면 활성) |
 
 **refresh_token** — 로그인 유지용 토큰 (API 명세에서 추가)
@@ -73,6 +79,7 @@ showtime_seat (id, showtime_id, seat_id, status, booking_id, held_until, version
 | token_hash | VARCHAR(255) | NOT NULL, UNIQUE | 토큰 원문이 아니라 해시값 저장 |
 | expires_at | DATETIME | NOT NULL | 14일 |
 | created_at | DATETIME | NOT NULL | |
+| updated_at | DATETIME | | BaseTimeEntity가 자동 기록 |
 
 ### 공연장·좌석
 **venue** — 공연장
@@ -167,6 +174,7 @@ showtime_seat (id, showtime_id, seat_id, status, booking_id, held_until, version
 | total_price | INT | NOT NULL | 좌석 가격 합계 (결제 금액 검증용) |
 | expires_at | DATETIME | NOT NULL | 결제 마감 (생성 + 5분) |
 | created_at | DATETIME | NOT NULL | |
+| updated_at | DATETIME | | BaseTimeEntity가 자동 기록 |
 | canceled_at | DATETIME | | |
 
 **booking_seat** — 예매에 포함된 좌석 (기록용)

@@ -4,6 +4,7 @@ import java.util.List;
 import org.mysite.ticketing.global.error.ErrorCode;
 import org.mysite.ticketing.global.error.ErrorResponse;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.mysite.ticketing.global.security.JwtProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
@@ -21,7 +22,7 @@ import tools.jackson.databind.ObjectMapper;
  * 1단계에서는 모든 API를 열어 두고, 3단계(JWT 로그인)에서 API별 권한을 건다 (docs/05_API명세.md 4장).
  */
 @Configuration
-@EnableConfigurationProperties(CorsProperties.class)
+@EnableConfigurationProperties({CorsProperties.class, JwtProperties.class})
 public class SecurityConfig {
 
     private static final String[] SWAGGER_PATHS = {"/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"};

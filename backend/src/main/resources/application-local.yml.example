@@ -10,3 +10,8 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+
+app:
+  jwt:
+    # 256비트(32바이트) 이상의 랜덤 값을 Base64로 넣으세요. 만드는 법: openssl rand -base64 48
+    secret: 여기에_랜덤_Base64_키

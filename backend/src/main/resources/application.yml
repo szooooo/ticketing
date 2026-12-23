@@ -15,3 +15,6 @@ app:
   cors:
     allowed-origins:
       - http://localhost:5173   # React 개발 서버 (Vite)
+  jwt:
+    access-token-validity-seconds: 1800      # 30분
+    refresh-token-validity-seconds: 1209600  # 14일

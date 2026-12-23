@@ -12,9 +12,11 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mysite.ticketing.global.config.SecurityConfig;
+import org.mysite.ticketing.global.security.JwtProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,7 +29,8 @@ import org.springframework.web.bind.annotation.RestController;
  * 테스트 전용 컨트롤러(TestController)로 일부러 예외를 일으킨다.
  */
 @WebMvcTest(controllers = GlobalExceptionHandlerTest.TestController.class)
-@Import({SecurityConfig.class, GlobalExceptionHandlerTest.TestController.class})
+@Import({SecurityConfig.class, JwtProvider.class, GlobalExceptionHandlerTest.TestController.class})
+@WithMockUser   // 이 테스트는 에러 응답 형식만 본다. /api/** 는 로그인이 필요해서 가짜 로그인 사용자로 통과시킨다
 class GlobalExceptionHandlerTest {
 
     @Autowired

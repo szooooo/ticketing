@@ -111,7 +111,7 @@ GET /api/performances?page=0&size=12
 | **인증** |||||
 | A1 | POST | `/api/auth/signup` | 회원가입 | 🌐 | S04 |
 | A2 | POST | `/api/auth/login` | 로그인 (토큰 발급) | 🌐 | S03 |
-| A3 | POST | `/api/auth/logout` | 로그아웃 | 🔑 | 공통 |
+| A3 | POST | `/api/auth/logout` | 로그아웃 (Refresh Token 쿠키만으로 처리. Access Token이 만료돼도 로그아웃 가능) | 🌐 | 공통 |
 | A4 | POST | `/api/auth/refresh` | Access Token 재발급 (Refresh Token 쿠키 사용) | 🌐 | 공통 |
 | A5 | GET | `/api/members/me` | 내 정보 (상단 메뉴 이름 표시) | 🔑 | 공통 |
 | **공연** |||||
@@ -158,6 +158,27 @@ GET /api/performances?page=0&size=12
 ```
 Refresh Token은 `Set-Cookie: refreshToken=...; HttpOnly; Path=/api/auth; Max-Age=1209600`로 전달
 실패: `LOGIN_FAILED`
+
+### A3. 로그아웃 `POST /api/auth/logout`
+요청: 본문 없음. Refresh Token 쿠키만 사용 (Access Token 불필요)
+응답 `204 No Content` + `Set-Cookie: refreshToken=; Path=/api/auth; Max-Age=0` (쿠키 삭제)
+- DB의 Refresh Token을 삭제한다. 쿠키가 없거나 이미 지워진 토큰이어도 204 (두 번 눌러도 같은 결과)
+
+### A4. Access Token 재발급 `POST /api/auth/refresh`
+요청: 본문 없음. Refresh Token 쿠키 사용
+응답 `200 OK`: 로그인(A2)과 같은 본문 + 새 Refresh Token 쿠키
+- **회전**: 쓴 Refresh Token은 DB에서 삭제하고 새로 발급한다 → 같은 쿠키로 두 번 재발급할 수 없다
+- 새로고침 후 로그인 상태 복구에도 쓴다 (응답에 회원 이름이 있으므로)
+실패: `INVALID_TOKEN` (쿠키 없음, DB에 없음, 만료, 탈퇴 회원)
+
+### A5. 내 정보 `GET /api/members/me`
+요청 헤더: `Authorization: Bearer {accessToken}`
+응답 `200 OK`
+```json
+{ "id": 1, "email": "user@test.com", "name": "홍길동", "phone": "010-1234-5678", "role": "USER" }
+```
+- 회원 id는 요청이 아니라 **토큰에서** 꺼낸다 (남의 id로 바꿔 조회 불가)
+실패: `UNAUTHORIZED` (토큰 없음), `INVALID_TOKEN` (토큰은 유효하지만 탈퇴·삭제된 회원)
 
 ### F1. 공연 목록 `GET /api/performances`
 | 파라미터 | 필수 | 설명 |

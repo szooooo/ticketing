@@ -59,6 +59,12 @@ class SecurityAccessTest {
         mockMvc.perform(post("/api/auth/login")).andExpect(status().isOk());
     }
 
+    @Test
+    @DisplayName("🌐 토큰 없이 로그아웃(POST) → 200 (Access Token이 만료돼도 로그아웃 가능)")
+    void logoutIsPublic() throws Exception {
+        mockMvc.perform(post("/api/auth/logout")).andExpect(status().isOk());
+    }
+
     // ===== 🔑 회원 =====
 
     @Test
@@ -125,6 +131,9 @@ class SecurityAccessTest {
 
         @PostMapping("/api/auth/login")
         String login() { return "ok"; }
+
+        @PostMapping("/api/auth/logout")
+        String logout() { return "ok"; }
 
         @GetMapping("/api/bookings/me")
         String myBookings() { return "ok"; }

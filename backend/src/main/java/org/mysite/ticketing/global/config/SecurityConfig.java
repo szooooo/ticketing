@@ -50,7 +50,7 @@ public class SecurityConfig {
                         .requestMatchers(SWAGGER_PATHS).permitAll()
                         .requestMatchers("/api/health").permitAll()
                         .requestMatchers(HttpMethod.POST,
-                                "/api/auth/signup", "/api/auth/login", "/api/auth/refresh").permitAll()
+                                "/api/auth/signup", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/performances", "/api/performances/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

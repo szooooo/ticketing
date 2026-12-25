@@ -111,7 +111,7 @@ GET /api/performances?page=0&size=12
 | **인증** |||||
 | A1 | POST | `/api/auth/signup` | 회원가입 | 🌐 | S04 |
 | A2 | POST | `/api/auth/login` | 로그인 (토큰 발급) | 🌐 | S03 |
-| A3 | POST | `/api/auth/logout` | 로그아웃 | 🔑 | 공통 |
+| A3 | POST | `/api/auth/logout` | 로그아웃 (Refresh Token 쿠키만으로 처리. Access Token이 만료돼도 로그아웃 가능) | 🌐 | 공통 |
 | A4 | POST | `/api/auth/refresh` | Access Token 재발급 (Refresh Token 쿠키 사용) | 🌐 | 공통 |
 | A5 | GET | `/api/members/me` | 내 정보 (상단 메뉴 이름 표시) | 🔑 | 공통 |
 | **공연** |||||

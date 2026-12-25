@@ -56,8 +56,21 @@ public class AuthController {
                 .body(result.response());
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @CookieValue(name = "refreshToken", required = false) String refreshToken) {
+        authService.logout(refreshToken);
+
+        ResponseCookie cookie = refreshTokenCookie("", 0);
+
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .build();
+    }
+
     /** Refresh Token 쿠키 (로그인·재발급: 14일, 로그아웃: 0으로 지우기) */
     private ResponseCookie refreshTokenCookie(String value, long maxAgeSeconds) {
+
         return ResponseCookie.from("refreshToken", value)
                 .httpOnly(true)               // JS로 못 읽음 (XSS 대비)
                 .path("/api/auth")            // /api/auth/** 요청에만 실림

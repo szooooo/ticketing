@@ -286,4 +286,42 @@ class AuthServiceTest {
             verify(refreshTokenRepository, never()).save(any());   // 실패하면 새로 발급하지 않는다
         }
     }
+
+    @Nested
+    @DisplayName("로그아웃")
+    class Logout {
+
+        private final String cookieToken = "refresh-token-from-cookie";
+
+        @Test
+        @DisplayName("쿠키의 토큰을 해시해서 찾아 DB에서 삭제한다 → 그 토큰으로는 더 이상 재발급 불가")
+        void deletesSavedToken() {
+            Member member = Member.create("user@test.com", "x", "홍길동", null);
+            RefreshToken saved = RefreshToken.create(member, refreshTokenGenerator.hash(cookieToken), LocalDateTime.now().plusDays(1));
+            lenient().when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.empty());
+            lenient().when(refreshTokenRepository.findByTokenHash(refreshTokenGenerator.hash(cookieToken))).thenReturn(Optional.of(saved));
+
+            authService.logout(cookieToken);
+
+            verify(refreshTokenRepository).delete(saved);
+        }
+
+        @Test
+        @DisplayName("쿠키가 없어도 에러 없이 끝난다")
+        void noCookie() {
+            authService.logout(null);
+
+            verify(refreshTokenRepository, never()).delete(any());
+        }
+
+        @Test
+        @DisplayName("이미 지워진 토큰이어도 에러 없이 끝난다 (로그아웃 버튼 두 번)")
+        void alreadyDeleted() {
+            when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.empty());
+
+            authService.logout(cookieToken);
+
+            verify(refreshTokenRepository, never()).delete(any());
+        }
+    }
 }

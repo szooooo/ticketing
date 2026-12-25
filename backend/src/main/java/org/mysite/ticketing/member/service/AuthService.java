@@ -30,13 +30,13 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
     private final RefreshTokenRepository refreshTokenRepository;
-    private final RefreshTokenGenerator  refreshTokenGenerator;
+    private final RefreshTokenGenerator refreshTokenGenerator;
 
-    private final JwtProperties  jwtProperties;
+    private final JwtProperties jwtProperties;
 
     @Transactional
     public SignupResponse signup(SignupRequest request) {
-        if(memberRepository.existsByEmail(request.email())) {
+        if (memberRepository.existsByEmail(request.email())) {
             throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
         }
 
@@ -51,9 +51,9 @@ public class AuthService {
     @Transactional
     public LoginResult login(LoginRequest request) {
         Member member = memberRepository.findByEmail(request.email())
-                .orElseThrow(()->new BusinessException(ErrorCode.LOGIN_FAILED));
+                .orElseThrow(() -> new BusinessException(ErrorCode.LOGIN_FAILED));
 
-        if(member.isWithdrawn() || !passwordEncoder.matches(request.password(), member.getPassword())) {
+        if (member.isWithdrawn() || !passwordEncoder.matches(request.password(), member.getPassword())) {
             throw new BusinessException(ErrorCode.LOGIN_FAILED);
         }
 
@@ -79,10 +79,10 @@ public class AuthService {
         }
 
         RefreshToken saved = refreshTokenRepository.findByTokenHash(refreshTokenGenerator.hash(refreshToken))
-                .orElseThrow(()->new BusinessException(ErrorCode.INVALID_TOKEN));
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_TOKEN));
         Member member = saved.getMember();
 
-        if(saved.isExpired(LocalDateTime.now()) || member.isWithdrawn()) {
+        if (saved.isExpired(LocalDateTime.now()) || member.isWithdrawn()) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
 
@@ -100,4 +100,14 @@ public class AuthService {
                 .build();
     }
 
+    @Transactional
+    public void logout(String refreshToken) {
+        if (refreshToken == null) {
+            return;
+        }
+
+        refreshTokenRepository.findByTokenHash(refreshTokenGenerator.hash(refreshToken))
+                .ifPresent(refreshTokenRepository::delete);
+
+    }
 }

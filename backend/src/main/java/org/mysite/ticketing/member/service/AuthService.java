@@ -14,6 +14,7 @@ import org.mysite.ticketing.member.dto.SignupRequest;
 import org.mysite.ticketing.member.dto.SignupResponse;
 import org.mysite.ticketing.member.repository.MemberRepository;
 import org.mysite.ticketing.member.repository.RefreshTokenRepository;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,6 +57,10 @@ public class AuthService {
             throw new BusinessException(ErrorCode.LOGIN_FAILED);
         }
 
+        return issueTokens(member);
+    }
+
+    private LoginResult issueTokens(Member member) {
         String accessToken = jwtProvider.createAccessToken(member.getId(), member.getRole());
 
         String refreshToken = refreshTokenGenerator.generate();
@@ -65,6 +70,34 @@ public class AuthService {
 
         LoginResponse response = new LoginResponse(accessToken, LoginResponse.MemberInfo.from(member));
         return new LoginResult(response, refreshToken);
+    }
+
+    @Transactional
+    public LoginResult refresh(String refreshToken) {
+        if (refreshToken == null) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
+
+        RefreshToken saved = refreshTokenRepository.findByTokenHash(refreshTokenGenerator.hash(refreshToken))
+                .orElseThrow(()->new BusinessException(ErrorCode.INVALID_TOKEN));
+        Member member = saved.getMember();
+
+        if(saved.isExpired(LocalDateTime.now()) || member.isWithdrawn()) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
+
+        refreshTokenRepository.delete(saved);
+
+        return issueTokens(saved.getMember());
+    }
+
+    private ResponseCookie refreshTokenCookie(String value, long maxAgeSeconds) {
+        return ResponseCookie.from("refreshToken", value)
+                .httpOnly(true)
+                .path("/api/auth")
+                .maxAge(maxAgeSeconds)
+                .sameSite("Lax")
+                .build();
     }
 
 }

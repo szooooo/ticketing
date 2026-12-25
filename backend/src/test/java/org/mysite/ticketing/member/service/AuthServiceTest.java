@@ -208,4 +208,82 @@ class AuthServiceTest {
             verify(refreshTokenRepository, never()).save(any());   // 실패하면 토큰을 발급하지 않는다
         }
     }
+
+    @Nested
+    @DisplayName("재발급")
+    class Refresh {
+
+        private Member member;
+        private final String oldToken = "old-refresh-token-from-cookie";
+
+        @BeforeEach
+        void saveMember() {
+            member = Member.create("user@test.com", "x", "홍길동", null);
+            ReflectionTestUtils.setField(member, "id", 7L);
+        }
+
+        /** DB에 oldToken의 해시가 저장돼 있는 상태를 만든다 */
+        private RefreshToken savedToken(LocalDateTime expiresAt) {
+            RefreshToken saved = RefreshToken.create(member, refreshTokenGenerator.hash(oldToken), expiresAt);
+            when(refreshTokenRepository.findByTokenHash(refreshTokenGenerator.hash(oldToken))).thenReturn(Optional.of(saved));
+            return saved;
+        }
+
+        @Test
+        @DisplayName("성공: 옛 토큰은 삭제하고(회전) 새 Access·새 Refresh를 발급한다")
+        void successRotates() {
+            RefreshToken old = savedToken(LocalDateTime.now().plusDays(1));
+
+            LoginResult result = authService.refresh(oldToken);
+
+            verify(refreshTokenRepository).delete(old);                       // 옛 회원증은 명단에서 삭제
+            ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
+            verify(refreshTokenRepository).save(captor.capture());            // 새 회원증 저장
+            assertThat(result.refreshToken()).isNotEqualTo(oldToken);
+            assertThat(captor.getValue().getTokenHash()).isEqualTo(refreshTokenGenerator.hash(result.refreshToken()));
+
+            assertThat(jwtProvider.getMemberId(result.response().accessToken())).isEqualTo(7L);
+            assertThat(result.response().member().name()).isEqualTo("홍길동");   // 새로고침 후 이름 복구용
+        }
+
+        @Test
+        @DisplayName("쿠키가 없으면 INVALID_TOKEN")
+        void noCookie() {
+            assertInvalidToken(null);
+        }
+
+        @Test
+        @DisplayName("DB에 없는 토큰(가짜, 로그아웃함, 이미 회전됨)이면 INVALID_TOKEN")
+        void unknownToken() {
+            when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.empty());
+
+            assertInvalidToken("fake-token");
+        }
+
+        @Test
+        @DisplayName("만료된 토큰이면 INVALID_TOKEN")
+        void expired() {
+            savedToken(LocalDateTime.now().minusSeconds(1));
+
+            assertInvalidToken(oldToken);
+        }
+
+        @Test
+        @DisplayName("탈퇴 회원이면 INVALID_TOKEN")
+        void withdrawn() {
+            savedToken(LocalDateTime.now().plusDays(1));
+            member.withdraw();
+
+            assertInvalidToken(oldToken);
+        }
+
+        private void assertInvalidToken(String token) {
+            assertThatThrownBy(() -> authService.refresh(token))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_TOKEN);
+
+            verify(refreshTokenRepository, never()).save(any());   // 실패하면 새로 발급하지 않는다
+        }
+    }
 }

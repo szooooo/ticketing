@@ -23,4 +23,17 @@ public interface ShowtimeRepository extends JpaRepository<Showtime, Long> {
             group by s.performance.id
             """)
     List<ShowtimeSummary> findSummaries(@Param("performanceIds") List<Long> performanceIds);
+
+    /**
+     * F2. 한 공연의 회차 + 공연장을 한 번에 (fetch join → 회차마다 공연장 SELECT 안 함)
+     * SQL: SELECT s.*, v.* FROM showtime s JOIN venue v ON s.venue_id = v.id
+     *      WHERE s.performance_id = ? ORDER BY s.show_at
+     */
+    @Query("""
+            select s from Showtime s
+            join fetch s.venue
+            where s.performance.id = :performanceId
+            order by s.showAt
+            """)
+    List<Showtime> findWithVenueByPerformanceId(@Param("performanceId") Long performanceId);
 }

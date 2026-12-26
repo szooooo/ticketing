@@ -5,6 +5,11 @@ spring:
   profiles:
     active: local   # 기본은 local 프로필 (운영에서는 SPRING_PROFILES_ACTIVE 환경 변수로 덮어씀)
 
+  data:
+    web:
+      pageable:
+        max-page-size: 50   # ?size=100000 같은 요청으로 한 번에 너무 많이 꺼내지 못하게
+
   jpa:
     open-in-view: false
     properties:

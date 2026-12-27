@@ -84,4 +84,12 @@ public class ShowtimeSeat {
         this.booking = null;
         this.heldUntil = null;
     }
+
+    public boolean isAvailableAt(LocalDateTime now) {
+        if(this.status == ShowtimeSeatStatus.AVAILABLE) {
+            return true;
+        }
+        return this.status == ShowtimeSeatStatus.HELD
+                && !now.isBefore(this.heldUntil);
+    }
 }

@@ -146,4 +146,47 @@ class ShowtimeSeatTest {
         assertThatThrownBy(seat::release)
                 .isInstanceOf(BusinessException.class);
     }
+
+    // ===== isAvailableAt: 규칙 E2 (조회 시 판단) =====
+    // newBooking()은 NOW(20:00)에 만들어서 heldUntil = 20:05
+
+    @Test
+    void 빈_좌석은_선택_가능하다() {
+        ShowtimeSeat seat = ShowtimeSeat.create(null, null);
+
+        assertThat(seat.isAvailableAt(NOW)).isTrue();
+    }
+
+    @Test
+    void 결제_중인_HELD_좌석은_선택_불가다() {
+        ShowtimeSeat seat = ShowtimeSeat.create(null, null);
+        seat.hold(newBooking());                                   // 20:05까지 선점
+
+        assertThat(seat.isAvailableAt(NOW.plusMinutes(3))).isFalse();   // 20:03: 아직 결제 중
+    }
+
+    @Test
+    void 선점_시간이_지난_HELD_좌석은_선택_가능하다() {
+        ShowtimeSeat seat = ShowtimeSeat.create(null, null);
+        seat.hold(newBooking());
+
+        assertThat(seat.isAvailableAt(NOW.plusMinutes(6))).isTrue();    // 20:06: 결제 안 하고 떠남
+    }
+
+    @Test
+    void 선점_마감_시각_정각에는_이미_끝난_것으로_본다() {
+        ShowtimeSeat seat = ShowtimeSeat.create(null, null);
+        seat.hold(newBooking());
+
+        assertThat(seat.isAvailableAt(NOW.plusMinutes(5))).isTrue();    // 20:05:00 정각
+    }
+
+    @Test
+    void 판매된_좌석은_선택_불가다() {
+        ShowtimeSeat seat = ShowtimeSeat.create(null, null);
+        seat.hold(newBooking());
+        seat.sell();
+
+        assertThat(seat.isAvailableAt(NOW.plusDays(1))).isFalse();      // 하루가 지나도 SOLD는 SOLD
+    }
 }

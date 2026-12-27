@@ -28,4 +28,19 @@ public interface ShowtimeSeatRepository extends JpaRepository<ShowtimeSeat, Long
             group by ss.showtime.id, se.grade
             """)
     List<RemainingSeatRow> countRemaining(@Param("showtimeIds") List<Long> showtimeIds, @Param("now") LocalDateTime now);
+
+    /**
+     * F3. 한 회차의 좌석 1,000개를 좌석·구역 정보까지 한 번에 (fetch join 2단계 → 쿼리 1번)
+     * SQL: SELECT ss.*, se.*, sec.* FROM showtime_seat ss
+     *      JOIN seat se ON ss.seat_id = se.id JOIN section sec ON se.section_id = sec.id
+     *      WHERE ss.showtime_id = ? ORDER BY sec.id, se.row_no, se.seat_no
+     */
+    @Query("""
+            select ss from ShowtimeSeat ss
+            join fetch ss.seat se
+            join fetch se.section sec
+            where ss.showtime.id = :showtimeId
+            order by sec.id, se.rowNo, se.seatNo
+            """)
+    List<ShowtimeSeat> findSeatMap(@Param("showtimeId") Long showtimeId);
 }

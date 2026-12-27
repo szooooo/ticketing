@@ -270,8 +270,8 @@ Refresh Token은 `Set-Cookie: refreshToken=...; HttpOnly; Path=/api/auth; Max-Ag
   "totalPrice": 330000,
   "expiresAt": "2027-01-10T20:05:00",
   "seats": [
-    { "seatId": 101, "label": "1층 플로어 A 1열 1번", "grade": "VIP", "price": 165000 },
-    { "seatId": 103, "label": "1층 플로어 A 1열 3번", "grade": "VIP", "price": 165000 }
+    { "seatId": 101, "label": "1층 A구역 1열 1번", "grade": "VIP", "price": 165000 },
+    { "seatId": 103, "label": "1층 A구역 1열 3번", "grade": "VIP", "price": 165000 }
   ]
 }
 ```

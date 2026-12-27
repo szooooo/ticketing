@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import org.mysite.ticketing.booking.domain.ShowtimeSeat;
 import org.springframework.data.jpa.repository.JpaRepository;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -43,4 +45,20 @@ public interface ShowtimeSeatRepository extends JpaRepository<ShowtimeSeat, Long
             order by sec.id, se.rowNo, se.seatNo
             """)
     List<ShowtimeSeat> findSeatMap(@Param("showtimeId") Long showtimeId);
+
+    /**
+     * K1. 예매할 좌석 행을 잠그고 가져온다 (비관적 락)
+     * SQL: SELECT * FROM showtime_seat
+     *      WHERE showtime_id = ? AND seat_id IN (?, ?) ORDER BY seat_id FOR UPDATE
+     * - ORDER BY: 모두가 같은 순서로 잠가야 데드락이 안 생긴다
+     * - seat는 fetch join 하지 않는다: 하면 seat 행까지 잠겨서 '다른 회차'의 같은 좌석 예매까지 막힌다
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select ss from ShowtimeSeat ss
+            where ss.showtime.id = :showtimeId
+              and ss.seat.id in :seatIds
+            order by ss.seat.id
+            """)
+    List<ShowtimeSeat> findAllForUpdate(@Param("showtimeId") Long showtimeId, @Param("seatIds") List<Long> seatIds);
 }

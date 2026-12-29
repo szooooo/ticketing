@@ -56,8 +56,8 @@ public class ShowtimeSeat {
         return showtimeSeat;
     }
 
-    public void hold(Booking booking) {
-        if(this.status != ShowtimeSeatStatus.AVAILABLE) {
+    public void hold(Booking booking, LocalDateTime now) {
+        if(!isAvailableAt(now)) {
             throw new BusinessException(ErrorCode.SEAT_ALREADY_TAKEN);
         }
 

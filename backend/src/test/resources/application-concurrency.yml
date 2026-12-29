@@ -1,0 +1,9 @@
+# 동시성 테스트 전용: 실제 MySQL의 ticketing_test DB (진짜 데이터가 있는 ticketing DB와 분리)
+# 사용자 이름·비밀번호는 application-local.yml 값을 그대로 쓴다 (여기에는 비밀 값 없음)
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/ticketing_test?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+  jpa:
+    hibernate:
+      ddl-auto: create-drop   # 테스트 시작할 때 테이블 만들고, 끝나면 지움
+    show-sql: false

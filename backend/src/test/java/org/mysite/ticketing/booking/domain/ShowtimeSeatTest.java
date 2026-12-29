@@ -39,7 +39,7 @@ class ShowtimeSeatTest {
         Booking booking = newBooking();
 
         // when
-        seat.hold(booking);
+        seat.hold(booking, NOW);
 
         // then
         assertThat(seat.getStatus()).isEqualTo(ShowtimeSeatStatus.HELD);
@@ -53,10 +53,10 @@ class ShowtimeSeatTest {
         ShowtimeSeat seat = ShowtimeSeat.create(null, null);
         Booking bookingA = newBooking();
         Booking bookingB = newBooking();
-        seat.hold(bookingA);
+        seat.hold(bookingA, NOW);
 
         // when & then
-        assertThatThrownBy(() -> seat.hold(bookingB))
+        assertThatThrownBy(() -> seat.hold(bookingB, NOW))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.SEAT_ALREADY_TAKEN);
@@ -69,11 +69,11 @@ class ShowtimeSeatTest {
     void 판매된_좌석을_선점하면_예외가_발생한다() {
         // given
         ShowtimeSeat seat = ShowtimeSeat.create(null, null);
-        seat.hold(newBooking());
+        seat.hold(newBooking(), NOW);
         seat.sell();
 
         // when & then
-        assertThatThrownBy(() -> seat.hold(newBooking()))
+        assertThatThrownBy(() -> seat.hold(newBooking(), NOW))
                 .isInstanceOf(BusinessException.class);
     }
 
@@ -82,7 +82,7 @@ class ShowtimeSeatTest {
         // given
         ShowtimeSeat seat = ShowtimeSeat.create(null, null);
         Booking booking = newBooking();
-        seat.hold(booking);
+        seat.hold(booking, NOW);
 
         // when
         seat.sell();
@@ -109,7 +109,7 @@ class ShowtimeSeatTest {
     void 선점을_풀면_AVAILABLE이_되고_예매와_만료_시각이_비워진다() {
         // given
         ShowtimeSeat seat = ShowtimeSeat.create(null, null);
-        seat.hold(newBooking());
+        seat.hold(newBooking(), NOW);
 
         // when
         seat.release();
@@ -124,13 +124,13 @@ class ShowtimeSeatTest {
     void 판매된_좌석을_취소하면_다시_선점할_수_있다() {
         // given
         ShowtimeSeat seat = ShowtimeSeat.create(null, null);
-        seat.hold(newBooking());
+        seat.hold(newBooking(), NOW);
         seat.sell();
 
         // when
         seat.release();
         Booking next = newBooking();
-        seat.hold(next);
+        seat.hold(next, NOW);
 
         // then
         assertThat(seat.getStatus()).isEqualTo(ShowtimeSeatStatus.HELD);
@@ -160,7 +160,7 @@ class ShowtimeSeatTest {
     @Test
     void 결제_중인_HELD_좌석은_선택_불가다() {
         ShowtimeSeat seat = ShowtimeSeat.create(null, null);
-        seat.hold(newBooking());                                   // 20:05까지 선점
+        seat.hold(newBooking(), NOW);                                   // 20:05까지 선점
 
         assertThat(seat.isAvailableAt(NOW.plusMinutes(3))).isFalse();   // 20:03: 아직 결제 중
     }
@@ -168,7 +168,7 @@ class ShowtimeSeatTest {
     @Test
     void 선점_시간이_지난_HELD_좌석은_선택_가능하다() {
         ShowtimeSeat seat = ShowtimeSeat.create(null, null);
-        seat.hold(newBooking());
+        seat.hold(newBooking(), NOW);
 
         assertThat(seat.isAvailableAt(NOW.plusMinutes(6))).isTrue();    // 20:06: 결제 안 하고 떠남
     }
@@ -176,7 +176,7 @@ class ShowtimeSeatTest {
     @Test
     void 선점_마감_시각_정각에는_이미_끝난_것으로_본다() {
         ShowtimeSeat seat = ShowtimeSeat.create(null, null);
-        seat.hold(newBooking());
+        seat.hold(newBooking(), NOW);
 
         assertThat(seat.isAvailableAt(NOW.plusMinutes(5))).isTrue();    // 20:05:00 정각
     }
@@ -184,7 +184,7 @@ class ShowtimeSeatTest {
     @Test
     void 판매된_좌석은_선택_불가다() {
         ShowtimeSeat seat = ShowtimeSeat.create(null, null);
-        seat.hold(newBooking());
+        seat.hold(newBooking(), NOW);
         seat.sell();
 
         assertThat(seat.isAvailableAt(NOW.plusDays(1))).isFalse();      // 하루가 지나도 SOLD는 SOLD

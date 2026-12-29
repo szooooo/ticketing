@@ -53,58 +53,65 @@ public class BookingService {
         LocalDateTime now = LocalDateTime.now();
         List<Long> requested = request.seatIds();
 
-        // [1] B3. 1~4석
-        if (requested.size()>MAX_SEATS || requested.isEmpty()) {
-            throw new BusinessException(ErrorCode.INVALID_SEAT_COUNT);
-        }
-
+        validateSeatCount(requested);                                               // [1] B3
         Showtime showtime = showtimeRepository.findById(request.showtimeId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        showtime.validateBookable(now);                                             // [2] B1, B2
+        validateMemberLimit(memberId, showtime, requested.size(), now);             // [3] B7, [4] B4
+        List<ShowtimeSeat> locked = lockAvailableSeats(showtime, requested, now);   // [5] B5, [6] B6 🔒
+        return createBooking(memberId, showtime, locked, now);                      // B8 + 저장
+    }
 
-        // [2] B1. 예매 오픈 전이면 실패
-        if ( now.isBefore(showtime.getBookingOpenAt()) ) {
-            throw new BusinessException(ErrorCode.BOOKING_NOT_OPEN);
+    /** [1] B3. 1~4석 */
+    private void validateSeatCount(List<Long> requested) {
+        if (requested.isEmpty() || requested.size() > MAX_SEATS) {
+            throw new BusinessException(ErrorCode.INVALID_SEAT_COUNT);
         }
-        // [2] B2. 공연 1시간 전부터 마감 (딱 1시간 전 '정각'도 마감)
-        if ( !now.isBefore(showtime.getShowAt().minusHours(1))) {
-            throw new BusinessException(ErrorCode.BOOKING_CLOSED);
-        }
+    }
 
-        // [3] B7. 같은 회차에 결제 대기(PENDING) 중인 예매가 있으면 실패
+    /** [3] B7 같은 회차 결제 대기 예매, [4] B4 1인 4석 (이미 가진 좌석 + 이번에 고른 좌석) */
+    private void validateMemberLimit(Long memberId, Showtime showtime, int requestedCount, LocalDateTime now) {
         if (bookingRepository.existsByMemberIdAndShowtimeIdAndStatusAndExpiresAtAfter(
                 memberId, showtime.getId(), BookingStatus.PENDING, now)) {
             throw new BusinessException(ErrorCode.PENDING_BOOKING_EXISTS);
         }
-
-        // [4] B4. 이미 가진 좌석 + 이번에 고른 좌석이 4석을 넘으면 실패
         long owned = bookingSeatRepository.countActiveSeats(memberId, showtime.getId(), now);
-        if ( owned+requested.size()>MAX_SEATS ) {
+        if (owned + requestedCount > MAX_SEATS) {
             throw new BusinessException(ErrorCode.SEAT_LIMIT_EXCEEDED);
         }
+    }
 
-        // [5] B5. 좌석 잠그기 🔒 (id 순서로) → 이 회차의 좌석이 아니거나, 같은 좌석을 두 번 보냈으면 개수가 안 맞는다
+    /**
+     * [5] B5 좌석 잠그기 🔒 (id 순서 → 데드락 방지) + [6] B6 선택 불가 좌석이 하나라도 있으면 전체 실패.
+     * 통과하면 잠근 좌석들(id 순서)을 돌려준다.
+     */
+    private List<ShowtimeSeat> lockAvailableSeats(Showtime showtime, List<Long> requested, LocalDateTime now) {
         List<Long> seatIds = requested.stream().distinct().sorted().toList();
         List<ShowtimeSeat> locked = showtimeSeatRepository.findAllForUpdate(showtime.getId(), seatIds);
-        if (seatIds.size() != requested.size() || locked.size() != requested.size() ) {
+        // 같은 좌석을 두 번 보냈거나, 이 회차의 좌석이 아니면 개수가 안 맞는다
+        if (seatIds.size() != requested.size() || locked.size() != requested.size()) {
             throw new BusinessException(ErrorCode.INVALID_SEAT);
         }
 
-        // [6] B6. 하나라도 선택 불가면 '전체' 실패 + 어떤 좌석인지 알려 주기
         List<Long> takenSeatIds = locked.stream()
-                .filter(ss -> !ss.isAvailableAt(now) )
+                .filter(ss -> !ss.isAvailableAt(now))
                 .map(ss -> ss.getSeat().getId())
                 .toList();
         if (!takenSeatIds.isEmpty()) {
             throw new BusinessException(ErrorCode.SEAT_ALREADY_TAKEN, Map.of("seatIds", takenSeatIds));
         }
+        return locked;
+    }
 
-        // B8. 금액은 서버가 계산: 좌석 등급별 가격의 합
+    /** B8 금액은 서버가 계산 + 저장 (예매 PENDING → 좌석 HELD → 예매 좌석 기록) */
+    private BookingResponse createBooking(Long memberId, Showtime showtime, List<ShowtimeSeat> locked,
+                                          LocalDateTime now) {
+        List<Long> seatIds = locked.stream().map(ss -> ss.getSeat().getId()).toList();   // 잠근 순서 = id 순서
         Map<Grade, Integer> priceOf = showtimePriceRepository.findByShowtimeIdIn(List.of(showtime.getId())).stream()
                 .collect(Collectors.toMap(ShowtimePrice::getGrade, ShowtimePrice::getPrice));
         List<Seat> seats = seatRepository.findWithSectionByIdIn(seatIds);
         int totalPrice = seats.stream().mapToInt(seat -> priceOf.get(seat.getGrade())).sum();
 
-        // 저장: 예매(PENDING) → 좌석 선점(HELD) → 예매 좌석 기록
         Member member = memberRepository.getReferenceById(memberId);
         Booking booking = bookingRepository.save(Booking.create(member, showtime, totalPrice, now));
         for (ShowtimeSeat showtimeSeat : locked) {
